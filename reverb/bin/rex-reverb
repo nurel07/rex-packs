@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// Opens a document for review in a floating Rex pane, waits, and prints the notes. The pane is drawn by ../init.lua.
+const {spawnSync} = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const {parseArgs} = require('util');
+const parse = require('../lib/blocks.cjs');
+
+const USAGE = `Usage:
+  rex-reverb review FILE [--title TEXT] [--size PERCENT | --fit]   open FILE, wait, print the notes
+  rex-reverb result PAGE                                          read the outcome of an earlier review
+
+Exit codes: 0 submitted (no output means no notes), 2 cancelled, 1 error or still open`;
+const FLAVOR = 'com.nurel07.reverb.page';
+// Rex stops a draw that runs over 250 ms
+const MAX_CHARS = 200_000;
+const MAX_BLOCKS = 10_000;
+
+const run = (...args) => spawnSync('rex', args, {encoding: 'utf8'});
+
+const rex = (...args) => {
+  const res = run(...args);
+  if (res.error) throw new Error(`cannot run rex: ${res.error.message}`);
+  if (res.status !== 0) throw new Error(res.stderr.trim());
+  return JSON.parse(res.stdout);
+};
+
+// The window that holds block, the block's rect in it, and whether that window is the active one.
+const findWindow = (block) => {
+  const session = rex('session', 'inspect', block, '--json');
+  for (const window of session.windows) {
+    const nodes = window.layers.map((layer) => layer.layout);
+    while (nodes.length) {
+      const node = nodes.pop();
+      if (node.block_id === block) return {id: window.window_id, rect: node.rect, active: window.window_id === session.active_window_id};
+      if (node.split) nodes.push(node.split.before, node.split.after);
+    }
+  }
+  throw new Error(`no Rex window holds ${block}`);
+};
+
+// The share of the window a short draft needs: its text, plus room for line numbers, header, footer and an open note.
+const fitSize = (source, kind, block, rect) => {
+  const lines = source.replace(/\n$/, '').split('\n');
+  const cols = kind === 'markdown' ? Math.min(100, Math.max(60, ...lines.map((l) => l.length))) : 80;
+  const rows = lines.reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cols)), 0);
+  const size = rex('block', 'call', '-b', block, 'size');
+  return [
+    Math.min(0.95, Math.max(0.3, ((cols + 14) * rect[2]) / size.columns)),
+    Math.min(0.95, Math.max(0.4, ((rows + 12) * rect[3]) / size.rows)),
+  ];
+};
+
+const open = (file, opts, block, job) => {
+  const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const kind = /\.(md|markdown|mdx)$/i.test(file) ? 'markdown' : 'text';
+  const blocks = source.length > MAX_CHARS ? null : parse(source, kind);
+  if (!blocks || blocks.length > MAX_BLOCKS) throw new Error(`${file} is too long to review in a pane`);
+  const full = fs.realpathSync(file);
+  const relative = path.relative(process.cwd(), full);
+  const doc = {
+    path: relative.startsWith('..') ? full : relative,
+    dir: opts.title ? '' : path.dirname(full).replace(os.homedir(), '~') + '/',
+    name: opts.title || path.basename(full),
+    lines: source.split('\n').length,
+    blocks,
+  };
+  // Rex draws a tab as one replacement character
+  fs.writeFileSync(path.join(job, 'job.json'), JSON.stringify(doc, (k, v) => (typeof v === 'string' ? v.replace(/\t/g, '    ') : v)));
+  const window = findWindow(block);
+  const [w, h] = opts.fit ? fitSize(source, kind, block, window.rect) : [opts.size / 100, opts.size / 100];
+  const layer = {
+    window_id: window.id,
+    bounds: [(1 - w) / 2, (1 - h) / 2, w, h],
+    // focusing would switch tabs under someone who is working in another one
+    focus: window.active,
+    layout: {block: {flavor: FLAVOR, options: {job}}},
+  };
+  return rex('api', 'call', '-s', block, 'session.new_layer', JSON.stringify(layer)).block_ids[0];
+};
+
+const readOutcome = (job) => {
+  const block = fs.readFileSync(path.join(job, 'block'), 'utf8');
+  // asked before the result is read, so a pane that submits in between is not taken for a closed one
+  const pane = run('block', 'inspect', '-s', block, block);
+  try {
+    return JSON.parse(fs.readFileSync(path.join(job, 'result.json'), 'utf8'));
+  } catch {
+    // any other failure means the server is away, and it brings the pane back with its notes
+    return {outcome: pane.stderr.includes('not found') ? 'dismissed' : 'pending', value: ''};
+  }
+};
+
+const report = ({outcome, value}) => {
+  if (outcome === 'submitted') process.stdout.write(value);
+  else console.error(`rex-reverb: ${outcome === 'dismissed' ? 'cancelled' : 'still open'}`);
+  process.exitCode = {submitted: 0, dismissed: 2, pending: 1}[outcome];
+};
+
+const review = async (file, opts) => {
+  const block = process.env.REX_BLOCK;
+  if (!block) throw new Error('no Rex pane found (REX_BLOCK is not set). Run this in Rex. If you use Codex, start it with: codex --no-daemon');
+  // mkdtemp gives a folder with an unguessable name that only this user can open
+  const job = fs.mkdtempSync(path.join(os.tmpdir(), 'rex-reverb-'));
+  try {
+    fs.writeFileSync(path.join(job, 'block'), open(file, opts, block, job));
+  } catch (e) {
+    fs.rmSync(job, {recursive: true});
+    throw e;
+  }
+  console.error(`rex-reverb: page ${job}`);
+  let result;
+  while ((result = readOutcome(job)).outcome === 'pending') await new Promise((done) => setTimeout(done, 1000));
+  fs.rmSync(job, {recursive: true});
+  report(result);
+};
+
+const main = async () => {
+  const {values, positionals: [command, target]} = parseArgs({
+    allowPositionals: true,
+    options: {title: {type: 'string'}, size: {type: 'string', default: '95'}, fit: {type: 'boolean'}, help: {type: 'boolean', short: 'h'}},
+  });
+  if (values.help) return console.log(USAGE);
+  const size = Number(values.size);
+  if (!(size >= 1 && size <= 100)) throw new Error('--size takes a percentage from 1 to 100');
+  if (command === 'review' && target) return review(target, {...values, size});
+  if (command === 'result' && target) return report(readOutcome(target));
+  throw new Error(USAGE);
+};
+
+main().catch((e) => {
+  console.error(`rex-reverb: ${e.message}`);
+  process.exitCode = 1;
+});
