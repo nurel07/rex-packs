@@ -22,7 +22,7 @@ git clone https://github.com/nurel07/rex-packs ~/.config/rex/rex-packs
 
 If you already have `rex-packs` for another plugin, run only the second line.
 
-Then start a new agent session and ask it to "review this plan in Reverb". To see the chat while you review, ask for it "in a split".
+Then start a new agent session, so it picks up the skill.
 
 If you use Codex, start it with `codex --no-daemon`. It normally runs commands in a shared background program, which can't tell which Rex pane you are in.
 
@@ -48,6 +48,31 @@ To remove it, delete the Reverb line from `~/.config/rex/init.lua`, then run:
 rm -f ~/.local/bin/rex-reverb ~/.claude/skills/reverb ~/.agents/skills/reverb
 rex config reload
 ```
+
+## Use it
+
+Ask your agent in your own words:
+
+- "Let me review this plan"
+- "Let me annotate plan.md"
+- "Let me review the PR description before you post it"
+- "Let me review the commit message in a split", to keep the chat in view
+
+Or use the command. In Claude Code it's `/reverb`, in Codex it's `$reverb`:
+
+- `/reverb plan.md` opens a file
+- `/reverb` opens the plan or draft your agent just wrote
+- `/reverb plan.md in a split` keeps the chat in view
+
+Then, in the pane:
+
+1. Click a line, or move to it with `j` and `k` and press `enter`.
+2. Type your note and press `enter` to save it.
+3. Press `s` to submit.
+
+Write a note as an instruction, like "make this shorter", and your agent edits the file. End it with a question mark and you get an answer in the chat instead.
+
+After making changes, your agent opens the file again so you can check them. Submit without notes when you're happy with it.
 
 ## Use it without an agent
 

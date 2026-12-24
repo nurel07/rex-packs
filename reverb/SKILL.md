@@ -12,6 +12,9 @@ allowed-tools: Bash(rex-reverb:*)
 rex-reverb review <file>
 ```
 
+If the user names no file, open the plan or draft you just wrote. Save it to a temp file first if it is only in the chat.
+If there is nothing to review, ask what to open.
+
 If the command isn't found, run `bin/rex-reverb` from this skill's folder.
 
 It opens the file in a pane and waits until the user is done, which can take longer than a command is allowed to
