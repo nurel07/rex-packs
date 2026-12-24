@@ -101,7 +101,7 @@ local function set_columns(blocks, max)
     while total > max do
       local widest = 1
       for i, w in ipairs(cols) do if w > cols[widest] then widest = i end end
-      if cols[widest] <= 4 then break end
+      if cols[widest] <= 4 then cols.narrow = true; break end
       cols[widest] = cols[widest] - 1
       total = total - 1
     end
@@ -111,7 +111,7 @@ end
 local function block_rows(b, max)
   local rows = {}
   if b.kind == "hr" then return { { { ("─"):rep(max), "dim" } } } end
-  if b.cells then
+  if b.cells and not b.cols.narrow then
     local cols, cells, height = b.cols, {}, 1
     for i, cell in ipairs(b.cells) do
       cells[i] = wrap(cell, cols[i], HEAD[b.kind])
@@ -133,9 +133,19 @@ local function block_rows(b, max)
     end
     return rows
   end
-  local lead = b.kind == "code" and "│ " or ""
-  for n, row in ipairs(wrap(b.spans, max - width(b.cont .. lead), HEAD[b.kind])) do
-    table.insert(row, 1, { (n == 1 and b.pre or b.cont), b.cont:find("▎") and "kw" or "bar" })
+  local lead, pre, cont, spans = b.kind == "code" and "│ " or "", b.pre, b.cont, b.spans
+  -- nesting this deep would push the text out of the pane
+  if width(cont) > max / 2 then pre, cont = "… ", "… " end
+  if b.cells then
+    -- a table with too many columns for the pane becomes running text
+    spans = {}
+    for i, cell in ipairs(b.cells) do
+      if i > 1 then spans[#spans + 1] = { " │ ", "dim" } end
+      for _, s in ipairs(cell) do spans[#spans + 1] = s end
+    end
+  end
+  for n, row in ipairs(wrap(spans, max - width(cont .. lead), HEAD[b.kind])) do
+    table.insert(row, 1, { (n == 1 and pre or cont), cont:find("▎") and "kw" or "bar" })
     if lead ~= "" then table.insert(row, 2, { lead, "dim" }) end
     rows[n] = row
   end

@@ -37,10 +37,13 @@ const pushCode = (content, first, lang) => {
   });
 };
 
+const titled = (t) => (t.attrGet('title') ? ' "' + t.attrGet('title') + '"' : '');
+
 const inline = (token) => {
   const spans = [];
   const on = {strong: 0, em: 0, s: 0, link: 0};
   let href = '';
+  let title = '';
   for (const t of token.children) {
     const style = on.link ? 'link' : on.strong && on.em ? 'bi' : on.strong ? 'b' : on.em ? 'i' : on.s ? 's' : '';
     const [, tag, end] = /^(strong|em|s|link)_(open|close)$/.exec(t.type) || [];
@@ -48,10 +51,10 @@ const inline = (token) => {
     else if (t.type === 'code_inline') spans.push([t.content, 'code']);
     else if (t.type === 'softbreak') spans.push([' ', style]);
     else if (t.type === 'hardbreak') spans.push(['\n', '']);
-    else if (t.type === 'image') spans.push(['[image: ' + (t.content || t.attrGet('src')) + ']', 'link']);
+    else if (t.type === 'image') spans.push(['[image: ' + t.content + ']', 'link'], [' (' + t.attrGet('src') + titled(t) + ')', 'dim']);
     else on[tag] += end === 'open' ? 1 : -1;
-    if (t.type === 'link_open') href = t.attrGet('href');
-    if (t.type === 'link_close' && t.info !== 'auto' && spans.at(-1)?.[0] !== href) spans.push([' (' + href + ')', 'dim']);
+    if (t.type === 'link_open') [href, title] = [t.attrGet('href'), titled(t)];
+    if (t.type === 'link_close' && t.info !== 'auto' && (title || spans.at(-1)?.[0] !== href)) spans.push([' (' + href + title + ')', 'dim']);
   }
   return spans;
 };
@@ -70,6 +73,7 @@ const markdown = (source) => {
     return {ls: t.map[0] + 1, le};
   };
   const lists = [];
+  const syntax = new Set(); // lines that hold only markup: fences and the line under a table's header
   let row = null;
   const tokens = md.parse(body, {});
   tokens.forEach((t, i) => {
@@ -95,15 +99,31 @@ const markdown = (source) => {
         if (b.pre.endsWith('• ')) b.pre = b.pre.slice(0, -2) + box; else b.spans.unshift([box, '']);
       }
       out.push(b);
-    } else if (t.type === 'fence') pushCode(t.content, t.map[0] + 2, t.info.trim().split(/\s+/)[0]);
+    } else if (t.type === 'fence') {
+      const [lang, ...rest] = t.info.trim().split(/\s+/);
+      if (!rest.length) syntax.add(t.map[0] + 1);
+      syntax.add(t.map[1]);
+      pushCode(t.content, t.map[0] + 2, lang);
+    }
     else if (t.type === 'code_block') pushCode(t.content, t.map[0] + 1, '');
     else if (t.type === 'hr') out.push({kind: 'hr', ...range(t), gap: true, ...prefix()});
     else if (t.type === 'tr_open') {
       const head = tokens[i - 1].type === 'thead_open';
       row = {kind: head ? 'th' : 'tr', ...range(t), cells: [], ...prefix(), gap: head};
       out.push(row);
+      if (head) syntax.add(row.le + 1);
     } else if (t.type === 'th_open' || t.type === 'td_open') row.cells.push(inline(next));
   });
+  // whatever markdown leaves out of the page is shown as it is written, so nothing in the file goes unseen
+  for (const r of out) {
+    const raw = srcLines[r.ls - 1];
+    if (r.kind === 'tr' && raw.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).length > r.cells.length) Object.assign(r, {kind: 'p', cells: undefined, spans: [[raw.trim(), '']]});
+  }
+  const shown = new Set(out.flatMap((b) => Array.from({length: b.le - b.ls + 1}, (_, i) => b.ls + i)));
+  srcLines.forEach((line, i) => {
+    if (!shown.has(i + 1) && !syntax.has(i + 1) && !/^[\s>]*$/.test(line)) out.push({kind: 'code', ls: i + 1, le: i + 1, spans: [[line, '']], pre: '', cont: '', gap: !/\S/.test(srcLines[i - 1] || '')});
+  });
+  out.sort((a, b) => a.ls - b.ls);
 };
 
 module.exports = (source, kind) => {
