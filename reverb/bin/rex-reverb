@@ -8,8 +8,8 @@ const {parseArgs} = require('util');
 const parse = require('../lib/blocks.cjs');
 
 const USAGE = `Usage:
-  rex-reverb review FILE [--title TEXT] [--size PERCENT | --fit]   open FILE, wait, print the notes
-  rex-reverb result PAGE                                          read the outcome of an earlier review
+  rex-reverb review FILE [--title TEXT] [--size PERCENT | --fit | --split]   open FILE, wait, print the notes
+  rex-reverb result PAGE                                                    read the outcome of an earlier review
 
 Exit codes: 0 submitted (no output means no notes), 2 cancelled, 1 error or still open`;
 const FLAVOR = 'com.nurel07.reverb.page';
@@ -69,12 +69,16 @@ const open = (file, opts, block, job) => {
   // Rex draws a tab as one replacement character
   fs.writeFileSync(path.join(job, 'job.json'), JSON.stringify(doc, (k, v) => (typeof v === 'string' ? v.replace(/\t/g, '    ') : v)));
   const window = findWindow(block);
+  // focusing would switch tabs under someone who is working in another one
+  const focus = window.active;
+  if (opts.split) {
+    return rex('block', 'new', '-s', block, '-b', block, '--split=right', `--focus=${focus}`, '--json', FLAVOR, JSON.stringify({job})).block_ids[0];
+  }
   const [w, h] = opts.fit ? fitSize(source, kind, block, window.rect) : [opts.size / 100, opts.size / 100];
   const layer = {
     window_id: window.id,
     bounds: [(1 - w) / 2, (1 - h) / 2, w, h],
-    // focusing would switch tabs under someone who is working in another one
-    focus: window.active,
+    focus,
     layout: {block: {flavor: FLAVOR, options: {job}}},
   };
   return rex('api', 'call', '-s', block, 'session.new_layer', JSON.stringify(layer)).block_ids[0];
@@ -119,7 +123,7 @@ const review = async (file, opts) => {
 const main = async () => {
   const {values, positionals: [command, target]} = parseArgs({
     allowPositionals: true,
-    options: {title: {type: 'string'}, size: {type: 'string', default: '95'}, fit: {type: 'boolean'}, help: {type: 'boolean', short: 'h'}},
+    options: {title: {type: 'string'}, size: {type: 'string', default: '95'}, fit: {type: 'boolean'}, split: {type: 'boolean'}, help: {type: 'boolean', short: 'h'}},
   });
   if (values.help) return console.log(USAGE);
   const size = Number(values.size);

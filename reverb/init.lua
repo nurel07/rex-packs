@@ -416,11 +416,15 @@ local function draw(b, frame)
   end
   button("Cancel", "dim", function() cancel(b) end)
   button(count > 0 and "Submit " .. count .. (count == 1 and " note" or " notes") or "Submit", "submit", function() finish(b, "submitted") end)
-  button("File note", "note", function() if not st.editor then open_editor(b, 0) end end)
-  local at_line = (st.cur > 0 and c.blocks[st.cur].ls or 0) .. "/" .. c.total
-  x = x - #at_line
-  frame:print(x, 1, S.dim(at_line))
-  local room = x - 4
+  -- a narrow split keeps the file name and the buttons that end the review
+  local wide = frame.width >= 60
+  if wide then button("File note", "note", function() if not st.editor then open_editor(b, 0) end end) end
+  local room = x - 1
+  if wide then
+    local at_line = (st.cur > 0 and c.blocks[st.cur].ls or 0) .. "/" .. c.total
+    room = room - #at_line - 3
+    frame:print(room + 4, 1, S.dim(at_line))
+  end
   local dir = width(c.dir .. c.name) <= room and c.dir or ""
   frame:print(2, 1, S.dim(dir), S.b(rex.text.truncate(c.name, math.max(1, room - width(dir)))))
 
@@ -454,8 +458,8 @@ local function draw(b, frame)
   elseif st.editor then foot:hints{ { key = "enter", label = "save" }, { key = "shift+enter", label = "new line" }, { key = "esc", label = "cancel" } }
   else
     foot:hints{
-      { key = "j/k", label = "move" }, { key = "enter", label = "note" }, { key = "f", label = "file note" },
-      { key = "q", label = "submit" }, { key = "esc", label = "cancel" }, { key = "?", label = "help" },
+      { key = "enter", label = "note" }, { key = "q", label = "submit" }, { key = "esc", label = "cancel" }, { key = "?", label = "help" },
+      { key = "j/k", label = "move" }, { key = "f", label = "file note" },
     }
   end
   c.drawn = true

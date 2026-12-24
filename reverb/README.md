@@ -22,7 +22,7 @@ git clone https://github.com/nurel07/rex-packs ~/.config/rex/rex-packs
 
 If you already have `rex-packs` for another plugin, run only the second line.
 
-Then start a new agent session and ask it to "review this plan in Reverb".
+Then start a new agent session and ask it to "review this plan in Reverb". To see the chat while you review, ask for it "in a split".
 
 If you use Codex, start it with `codex --no-daemon`. It normally runs commands in a shared background program, which can't tell which Rex pane you are in.
 
@@ -70,6 +70,7 @@ this paragraph contradicts task 3
 | `--title TEXT` | Shows a title in place of the file name |
 | `--size PERCENT` | Sets the pane size, 95 by default |
 | `--fit` | Fits the pane to a short draft, such as a commit message |
+| `--split` | Opens the review to the right of your pane instead of on top |
 
 The exit code is 0 when you submit, 2 when you cancel and 1 for an error. An agent that doesn't support skills can still use Reverb by running this command.
 

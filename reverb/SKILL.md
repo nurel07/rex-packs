@@ -19,6 +19,8 @@ run. Run it as a background task if you are told when those finish, otherwise in
 timeout you have. Say the review is open, then wait for the command to end. Don't poll it.
 
 - `--fit` sizes the pane for a short draft: a commit message, a comment, a short PR body.
+- `--split` opens the review beside your pane instead of on top of it. Use it when the user asks for a split or wants to
+  see the chat while reviewing.
 - `--title "<what it is>"` replaces the file name in the header. Use it when the file is a temp file.
 
 The result:
