@@ -20,8 +20,8 @@ local S = {
 local HELP = {
   { "j / k", "next or previous block" }, { "space, page up", "next or previous page" }, { "g / G", "first or last block" },
   { "n / p", "next or previous note" }, {}, { "enter", "write or edit a note, or click the line" }, { "f", "write a note for the whole file" },
-  { "d", "delete the note on this block" }, { "shift+enter", "new line inside a note" }, {}, { "q", "submit the review" },
-  { "esc", "cancel the review, or close an open note" },
+  { "d", "delete the note on this block" }, { "shift+enter", "new line inside a note" }, {}, { "s", "submit the review" },
+  { "q / esc", "cancel the review" }, { "esc", "close an open note without saving" },
 }
 local HEAD = { h1 = "h1", h2 = "h2", h3 = "h3", h4 = "h3", h5 = "h3", h6 = "h3", th = "b" }
 
@@ -359,8 +359,8 @@ local function review_key(b, ev)
   elseif t == "n" then step_note(b, 1)
   elseif t == "p" then step_note(b, -1)
   elseif t == "?" then b.cache.help = true
-  elseif t == "q" then finish(b, "submitted")
-  elseif k == "esc" or t == "Q" then cancel(b) end
+  elseif t == "s" then finish(b, "submitted")
+  elseif k == "esc" or t == "q" then cancel(b) end
 end
 
 local function mouse(b, ev)
@@ -458,7 +458,7 @@ local function draw(b, frame)
   elseif st.editor then foot:hints{ { key = "enter", label = "save" }, { key = "shift+enter", label = "new line" }, { key = "esc", label = "cancel" } }
   else
     foot:hints{
-      { key = "enter", label = "note" }, { key = "q", label = "submit" }, { key = "esc", label = "cancel" }, { key = "?", label = "help" },
+      { key = "enter", label = "note" }, { key = "s", label = "submit" }, { key = "q", label = "cancel" }, { key = "?", label = "help" },
       { key = "j/k", label = "move" }, { key = "f", label = "file note" },
     }
   end

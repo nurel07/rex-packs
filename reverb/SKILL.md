@@ -46,8 +46,8 @@ this paragraph contradicts task 3
 Each note names the source lines of a paragraph, heading, list item, table row or code line. Paths are relative to
 the folder the command ran in, absolute outside it.
 
-1. A note is a question when it contains `??` or opens with `explain`, `remind`, `describe`, `what is`, `what are`,
-   `how does`, `how do` or `clarify`. Answer it in chat and change nothing for it.
+1. A note is a question when it ends with `?` or asks for an explanation, for example `explain this` or `what is X`.
+   Answer it in chat and change nothing for it.
 2. Every other note is an instruction to change the file at that place. Make the changes.
 3. Open the review again so the user can check the result. Stop when it comes back empty or cancelled.
 

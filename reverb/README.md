@@ -2,7 +2,7 @@
 
 Review a document in Rex and send your notes back to your coding agent.
 
-When you ask your agent to let you review a plan or a draft, it opens in a floating pane over your work. Leave notes on the lines you want changed and press `q`. Your agent gets each note with its line number and makes the changes.
+When you ask your agent to let you review a plan or a draft, it opens in a floating pane over your work. Leave notes on the lines you want changed and press `s` to submit. Your agent gets each note with its line number and makes the changes.
 
 Markdown is formatted, with colored code blocks. Other text files are shown as they are.
 
@@ -86,8 +86,9 @@ The exit code is 0 when you submit, 2 when you cancel and 1 for an error. An age
 | `shift+enter` | New line inside a note |
 | `d` | Delete the note on this block |
 | `n` / `p` | Next or previous note |
-| `q` | Submit |
-| `esc` | Cancel the review, or close an open note |
+| `s` | Submit the review |
+| `q` or `esc` | Cancel the review. If you have notes, it asks before discarding them |
+| `esc` in a note | Close the note without saving |
 | `?` | Show the keys |
 
 ## Good to know
