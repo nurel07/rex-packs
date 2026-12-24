@@ -2,9 +2,9 @@
 
 Review a document in Rex and send your notes back to your coding agent.
 
-Ask your agent to let you review a plan, a document or a draft. It opens in a floating pane over your work. Leave notes on the lines you want changed and press `q`. Your agent gets each note with its line number and makes the changes.
+When you ask your agent to let you review a plan or a draft, it opens in a floating pane over your work. Leave notes on the lines you want changed and press `q`. Your agent gets each note with its line number and makes the changes.
 
-Markdown is formatted, code is highlighted, and any other text file is shown as it is.
+Markdown is formatted, with colored code blocks. Other text files are shown as they are.
 
 ## Requirements
 
@@ -20,21 +20,21 @@ git clone https://github.com/nurel07/rex-packs ~/.config/rex/rex-packs
 ~/.config/rex/rex-packs/reverb/install.sh
 ```
 
-Already have `rex-packs` for another plugin? Run only the second line.
+If you already have `rex-packs` for another plugin, run only the second line.
 
 Then start a new agent session and ask it to "review this plan in Reverb".
 
-**Using Codex?** Start it with `codex --no-daemon`. Otherwise its commands run in a shared background program that can't tell which Rex pane you are in.
+If you use Codex, start it with `codex --no-daemon`. It normally runs commands in a shared background program, which can't tell which Rex pane you are in.
 
-Reverb is tested with Claude Code, Codex and Oh My Pi. Other agents that support skills should work the same way.
+I've tested Reverb with Claude Code, Codex and Oh My Pi. Other agents that support skills should work too.
 
-The script never replaces a file you already have. It:
+The script never replaces a file you already have. It adds one line to your Rex config, `~/.config/rex/init.lua`, and creates these links:
 
-- adds one line to your Rex config, `~/.config/rex/init.lua`
-- links the `rex-reverb` command into `~/.local/bin`
-- links the skill into `~/.claude/skills` for Claude Code
-- links the skill into `~/.agents/skills` for Codex, Oh My Pi, Pi, OpenCode, Cursor, Gemini CLI and Copilot
-- reloads Rex and checks that Reverb started
+- `~/.local/bin/rex-reverb`, the command
+- `~/.claude/skills/reverb`, the skill for Claude Code
+- `~/.agents/skills/reverb`, the skill for Codex, Oh My Pi, Pi, OpenCode, Cursor, Gemini CLI and Copilot
+
+It skips the skill links for agents you don't have. At the end it reloads Rex and checks that Reverb started.
 
 To update:
 
@@ -71,7 +71,7 @@ this paragraph contradicts task 3
 | `--size PERCENT` | Sets the pane size, 95 by default |
 | `--fit` | Fits the pane to a short draft, such as a commit message |
 
-The exit code is 0 when you submit, 2 when you cancel and 1 for an error. Any agent that can run a command can use it.
+The exit code is 0 when you submit, 2 when you cancel and 1 for an error. An agent that doesn't support skills can still use Reverb by running this command.
 
 ## Keys
 
@@ -92,8 +92,8 @@ The exit code is 0 when you submit, 2 when you cancel and 1 for an error. Any ag
 ## Good to know
 
 - Your notes survive a restart of the Rex server.
-- Documents over 200,000 characters or 10,000 blocks are too long for the pane.
-- The document is copied to a private temporary folder during the review and deleted when it ends.
+- Reverb can't open documents over 200,000 characters or 10,000 blocks. A block is a paragraph, heading, list item, table row or line of code.
+- During a review, a copy of your document sits in a private temporary folder. It is deleted when the review ends.
 
 ## Credits
 

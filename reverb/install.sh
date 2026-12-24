@@ -11,7 +11,7 @@ fail() { echo "reverb: $*" >&2; exit 1; }
 
 link() {
   if [ "$(readlink "$2" || true)" = "$1" ]; then echo "  already there  $2"
-  elif [ -e "$2" ] || [ -L "$2" ]; then echo "  LEFT ALONE     $2 is something else. Move it away, then run this again"
+  elif [ -e "$2" ] || [ -L "$2" ]; then echo "  SKIPPED        $2 already exists. Move it away, then run this again"
   else mkdir -p "$(dirname "$2")" && ln -s "$1" "$2" && echo "  added          $2"
   fi
 }
@@ -32,7 +32,7 @@ else
   echo 'rex.plugin{ name = "reverb", module = "rex-packs.reverb" }' >> "$config"
   if ! rex config check "$config" >/dev/null 2>&1; then
     cat "$before" > "$config"; rm "$before"
-    fail "Rex could not load $config with Reverb in it, so the file is back as it was. Check it with: rex config check. Reverb needs Rex Server 1.1.0-preview.3 or later."
+    fail "Rex could not load $config with Reverb in it, so the file is back as it was. Reverb needs Rex Server 1.1.0-preview.3 or later. If you have that, run rex config check to find other errors in the file."
   fi
   rm "$before"
   echo "  added          the Reverb line in $config"
